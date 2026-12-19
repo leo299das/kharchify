@@ -247,6 +247,79 @@
         </div>
     </div>
 
+    <!-- Kharchify 0.2: Quick-Add Bar, Streak & Engagement Hub -->
+    @php
+        $levelInfo = $user->getLevelInfo();
+        $badges = \App\Services\GamificationService::badgesFor($user);
+        $expenseRemaining = \App\Services\PlanGate::remainingExpenses($user);
+        $expenseLimit = \App\Services\PlanGate::monthlyExpenseLimit($user);
+    @endphp
+    <div class="stagger-card grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Quick-Add Smart Parser -->
+        <div class="lg:col-span-2 bg-white rounded-[2rem] p-5 sm:p-6 border border-slate-200/80 shadow-md space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div>
+                    <h3 class="text-sm font-black text-slate-900">⚡ Smart Quick-Add</h3>
+                    <p class="text-[11px] text-slate-400">Type naturally — auto-detects amount, merchant, payment mode & category.</p>
+                </div>
+                @if($expenseLimit !== null)
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-black {{ $expenseRemaining <= 5 ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700' }}">
+                    {{ $expenseRemaining }}/{{ $expenseLimit }} logs left
+                </span>
+                @else
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700">∞ Unlimited</span>
+                @endif
+            </div>
+            <form action="{{ route('expenses.quick-add') }}" method="POST" class="flex flex-col sm:flex-row gap-2.5">
+                @csrf
+                <input type="text" name="text" required placeholder='Try: "chai 20 upi" or "zomato 340 card" or "auto 40 cash"'
+                       class="flex-1 px-4 py-3 rounded-2xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs shadow-lg shadow-indigo-600/20 transition cursor-pointer shrink-0">
+                    Log Fast ⚡
+                </button>
+            </form>
+            <div class="flex flex-wrap gap-2 pt-1">
+                <a href="{{ route('bills.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[11px] font-bold transition">📅 Bills & EMIs</a>
+                <a href="{{ route('goals.index') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-[11px] font-bold transition">🎯 Savings Goals</a>
+                <a href="{{ route('categories.budgets') }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[11px] font-bold transition">📊 Cat. Budgets</a>
+                <a href="{{ route('wrapped.index') }}" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-[11px] font-bold transition">✨ Wrapped</a>
+                <a href="{{ route('referrals.index') }}" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold transition">🎁 Invite & Earn</a>
+            </div>
+        </div>
+
+        <!-- Streak & Level Card -->
+        <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-[2rem] p-5 sm:p-6 shadow-md flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-black uppercase tracking-wider text-amber-300">Level {{ $levelInfo['level'] }} • {{ $levelInfo['title'] }}</p>
+                    <p class="text-2xl font-black mt-0.5">🔥 {{ $user->streak_count ?? 0 }} Day Streak</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] text-indigo-200 font-bold">Total XP</p>
+                    <p class="text-lg font-black text-emerald-300">{{ $levelInfo['xp'] }}</p>
+                </div>
+            </div>
+            <div>
+                <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400" style="width: {{ $levelInfo['progress'] }}%"></div>
+                </div>
+                <div class="flex justify-between items-center mt-2">
+                    <div class="flex gap-1">
+                        @foreach($badges as $b)
+                        <span title="{{ $b['name'] }}: {{ $b['desc'] }}" class="text-sm {{ $b['unlocked'] ? 'opacity-100' : 'opacity-25 grayscale' }}">{{ $b['icon'] }}</span>
+                        @endforeach
+                    </div>
+                    <form action="{{ route('engagement.no-spend') }}" method="POST">
+                        @csrf
+                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-black border border-emerald-400/30 cursor-pointer">
+                            ₹0 Today ✓
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Monthly Budget Goal & Spending Meter Widget -->
     <div class="stagger-card bg-white rounded-[2rem] p-6 sm:p-8 border border-slate-200/80 shadow-md">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-5">

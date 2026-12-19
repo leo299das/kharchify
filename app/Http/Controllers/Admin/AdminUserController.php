@@ -126,14 +126,54 @@ class AdminUserController extends Controller
     {
         $request->validate([
             'plan' => 'required|in:free,basic,medium,pro',
+            'days' => 'nullable|integer|min:0|max:3650',
         ]);
 
         $user = User::findOrFail($id);
         $oldPlan = $user->plan ?? 'free';
-        $user->plan = $request->plan;
+        $days = (int) $request->input('days', 0);
+
+        if ($request->plan === 'free') {
+            $user->plan = 'free';
+            $user->plan_expires_at = null;
+            $user->save();
+        } elseif ($days > 0) {
+            $user->addPlanDays($request->plan, $days);
+        } else {
+            $user->plan = $request->plan;
+            $user->save();
+        }
+
+        \App\Models\AdminAuditLog::record('user.plan_updated', 'User', $user->id, "Changed {$user->email} from {$oldPlan} to {$user->plan}" . ($days > 0 ? " (+{$days}d)" : ''));
+
+        return back()->with('success', "User '{$user->name}' plan changed from {$oldPlan} to {$user->plan}" . ($days > 0 ? " (+{$days} days)." : '.'));
+    }
+
+    public function extendPlan(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        $days = max((int) $request->input('days', 30), 1);
+        $targetPlan = in_array($user->plan, ['basic', 'medium', 'pro']) ? $user->plan : 'pro';
+        $user->addPlanDays($targetPlan, $days);
+
+        \App\Models\UserNotification::send($user->id, '🎁 Plan Extended!', "Admin added +{$days} days to your " . strtoupper($targetPlan) . " plan!", 'reward', route('dashboard'));
+        \App\Models\AdminAuditLog::record('user.plan_extended', 'User', $user->id, "Extended {$user->email} ({$targetPlan}) by +{$days}d");
+
+        return back()->with('success', "Extended {$user->name}'s " . strtoupper($targetPlan) . " plan by +{$days} days.");
+    }
+
+    public function toggleBan($id)
+    {
+        $user = User::findOrFail($id);
+        if ($user->id === auth()->id()) {
+            return back()->with('warning', 'You cannot suspend your own account.');
+        }
+
+        $user->is_banned = !$user->is_banned;
         $user->save();
 
-        return back()->with('success', "User '{$user->name}' plan changed from {$oldPlan} to {$user->plan}.");
+        \App\Models\AdminAuditLog::record($user->is_banned ? 'user.banned' : 'user.unbanned', 'User', $user->id, "{$user->email}");
+        return back()->with('success', "User '{$user->name}' has been " . ($user->is_banned ? 'suspended' : 'reactivated') . '.');
     }
 
     public function toggleAdmin($id)

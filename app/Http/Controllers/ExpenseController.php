@@ -88,6 +88,12 @@ class ExpenseController extends Controller
 
     public function store(Request $request)
     {
+        $user = auth()->user();
+        if (!\App\Services\PlanGate::canAddExpense($user)) {
+            $limit = \App\Services\PlanGate::monthlyExpenseLimit($user);
+            return redirect()->route('plans.show')->with('warning', "You've reached your {$limit} expenses/month limit on the " . strtoupper($user->effectivePlan()) . " plan. Upgrade or start a free Pro trial for unlimited tracking!");
+        }
+
         $request->validate([
             'amount' => 'required|numeric|min:0.01',
             'category_id' => 'required|exists:categories,id',
@@ -99,7 +105,7 @@ class ExpenseController extends Controller
         ]);
 
         Expense::create([
-            'user_id' => auth()->id(),
+            'user_id' => $user->id,
             'category_id' => $request->category_id,
             'amount' => $request->amount,
             'paid_to' => $request->paid_to,
@@ -109,7 +115,9 @@ class ExpenseController extends Controller
             'expense_date' => $request->expense_date
         ]);
 
-        return redirect('/expenses')->with('success', 'Expense of ₹' . number_format($request->amount, 2) . ' logged successfully!');
+        $gamify = \App\Services\GamificationService::recordActivity($user, 10, 'expense_logged');
+
+        return redirect('/expenses')->with('success', 'Expense of ₹' . number_format($request->amount, 2) . ' logged! (+10 XP • 🔥 ' . $gamify['streak'] . '-day streak)');
     }
 
     public function edit($id)

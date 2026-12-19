@@ -12,7 +12,7 @@ class PlanController extends Controller
         $plans = User::getAvailablePlans();
         $currentPlan = auth()->user()->plan ?? 'free';
 
-        return view('choose-plan', compact('plans', 'currentPlan'));
+        return view('subscriptions.plans', compact('plans', 'currentPlan'));
     }
 
     public function store(Request $request)

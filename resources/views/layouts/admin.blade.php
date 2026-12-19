@@ -169,6 +169,62 @@
                         <span class="text-sm">Revenue & Analytics</span>
                     </a>
 
+                    <!-- Payment Queue (FamPay UPI) -->
+                    @php
+                        $pendingPayCount = App\Models\PaymentRequest::where('status', 'pending')->count();
+                        $newMsgCount = App\Models\ContactMessage::where('status', 'new')->count();
+                    @endphp
+                    <a href="{{ route('admin.payments.index') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.payments.*') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                        <span>💳</span>
+                        <div class="flex-1 flex justify-between items-center">
+                            <span class="text-sm">UPI Payments</span>
+                            @if($pendingPayCount > 0)
+                            <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black animate-pulse">{{ $pendingPayCount }}</span>
+                            @endif
+                        </div>
+                    </a>
+
+                    <!-- Coupons & Redeem Codes -->
+                    <a href="{{ route('admin.codes.index') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.codes.*') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                        <span>🎁</span>
+                        <span class="text-sm">Coupons & Codes</span>
+                    </a>
+
+                    <!-- Announcements -->
+                    <a href="{{ route('admin.announcements.index') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.announcements.*') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                        <span>📢</span>
+                        <span class="text-sm">Announcements</span>
+                    </a>
+
+                    <!-- Support Inbox -->
+                    <a href="{{ route('admin.messages.index') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.messages.*') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                        <span>💬</span>
+                        <div class="flex-1 flex justify-between items-center">
+                            <span class="text-sm">Support Inbox</span>
+                            @if($newMsgCount > 0)
+                            <span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">{{ $newMsgCount }}</span>
+                            @endif
+                        </div>
+                    </a>
+
+                    <!-- FamPay Settings -->
+                    <a href="{{ route('admin.settings') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.settings*') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                        <span>⚙️</span>
+                        <span class="text-sm">UPI & Settings</span>
+                    </a>
+
+                    <!-- Audit Logs -->
+                    <a href="{{ route('admin.audit-logs') }}"
+                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.audit-logs') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
+                        <span>📜</span>
+                        <span class="text-sm">Audit Logs</span>
+                    </a>
+
                     <!-- System Diagnostics -->
                     <a href="{{ route('admin.system') }}"
                        class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ Request::routeIs('admin.system') ? 'bg-indigo-600 text-white font-black shadow-md shadow-indigo-600/25' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">

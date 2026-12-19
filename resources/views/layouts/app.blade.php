@@ -182,6 +182,28 @@
                         <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
                             <span>👤 My Profile & Settings</span>
                         </a>
+                        <a href="{{ route('bills.index') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
+                            <span>📅 Recurring Bills & EMIs</span>
+                        </a>
+                        <a href="{{ route('goals.index') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
+                            <span>🎯 Savings Goals</span>
+                        </a>
+                        <a href="{{ route('categories.budgets') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
+                            <span>📊 Category Budgets</span>
+                        </a>
+                        <a href="{{ route('wrapped.index') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
+                            <span>✨ Kharchify Wrapped</span>
+                        </a>
+                        <a href="{{ route('referrals.index') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 transition">
+                            <span>🎁 Invite & Earn Pro</span>
+                        </a>
+                        <a href="{{ route('notifications.index') }}" class="flex items-center justify-between gap-2 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
+                            <span>🔔 Notifications</span>
+                            @php $unreadBell = Auth::user()->unreadNotificationsCount(); @endphp
+                            @if($unreadBell > 0)
+                            <span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black leading-none">{{ $unreadBell }}</span>
+                            @endif
+                        </a>
                         <a href="{{ route('plans.show') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition">
                             <span>💳 Manage Plan / Upgrade</span>
                         </a>
@@ -330,11 +352,21 @@
                     <span class="text-lg">⚡</span>
                     <div>
                         <span class="block">Pricing Plans & Features</span>
-                        <span class="text-[10px] text-slate-400 font-normal">Upgrade for AI analytics & PDF statements</span>
+                        <span class="text-[10px] text-slate-400 font-normal">FamPay UPI, trial & redeem codes</span>
                     </div>
                 </div>
                 <span class="text-[10px] font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">₹49+</span>
             </a>
+
+            <!-- v0.2 Power Tools -->
+            <div class="grid grid-cols-2 gap-2 pt-2">
+                <a href="{{ route('bills.index') }}" class="p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 text-xs font-bold text-slate-700 flex items-center gap-2"><span>📅</span><span>Bills & EMIs</span></a>
+                <a href="{{ route('goals.index') }}" class="p-3 rounded-2xl bg-slate-50 hover:bg-emerald-50 text-xs font-bold text-slate-700 flex items-center gap-2"><span>🎯</span><span>Goals</span></a>
+                <a href="{{ route('categories.budgets') }}" class="p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 text-xs font-bold text-slate-700 flex items-center gap-2"><span>📊</span><span>Cat. Budgets</span></a>
+                <a href="{{ route('wrapped.index') }}" class="p-3 rounded-2xl bg-slate-50 hover:bg-amber-50 text-xs font-bold text-slate-700 flex items-center gap-2"><span>✨</span><span>Wrapped</span></a>
+                <a href="{{ route('referrals.index') }}" class="p-3 rounded-2xl bg-emerald-50 text-xs font-bold text-emerald-800 flex items-center gap-2"><span>🎁</span><span>Invite & Earn</span></a>
+                <a href="{{ route('notifications.index') }}" class="p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 text-xs font-bold text-slate-700 flex items-center gap-2"><span>🔔</span><span>Alerts</span></a>
+            </div>
         </div>
 
         <!-- Account & Support Section -->
@@ -414,6 +446,28 @@
         </div>
     </div>
     @endif
+
+    <!-- Live Admin Announcement Banner -->
+    @auth
+    @php $activeAnn = App\Models\Announcement::activeFor(Auth::user()); @endphp
+    @if($activeAnn)
+    @php
+        $annStyle = match($activeAnn->style) {
+            'emerald' => 'bg-emerald-600 text-white',
+            'amber' => 'bg-amber-400 text-slate-950',
+            'rose' => 'bg-rose-600 text-white',
+            default => 'bg-indigo-600 text-white',
+        };
+    @endphp
+    <div class="{{ $annStyle }} px-4 py-2.5 text-center text-xs font-bold">
+        <span class="font-black mr-1.5">📢 {{ $activeAnn->title }}:</span>
+        <span>{{ $activeAnn->message }}</span>
+        @if($activeAnn->cta_text && $activeAnn->cta_url)
+        <a href="{{ $activeAnn->cta_url }}" class="ml-2 underline font-black">{{ $activeAnn->cta_text }} →</a>
+        @endif
+    </div>
+    @endif
+    @endauth
 
     <!-- Main Body Content -->
     <main class="max-w-6xl mx-auto p-4 md:pt-8 animate-main flex-1 w-full">

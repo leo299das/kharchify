@@ -23,9 +23,21 @@ class User extends Authenticatable
         'password',
         'avatar',
         'plan',
+        'plan_expires_at',
+        'trial_ends_at',
+        'trial_used',
+        'streak_count',
+        'streak_best',
+        'last_activity_date',
+        'xp_points',
+        'referral_code',
+        'referred_by',
+        'referral_rewarded',
         'monthly_budget',
         'currency',
         'is_admin',
+        'is_banned',
+        'last_login_at',
     ];
 
     protected $attributes = [
@@ -170,7 +182,7 @@ class User extends Authenticatable
         $plans = self::getAvailablePlans();
         $plan = $plans[$planKey] ?? ['name' => 'Premium Plan', 'price_formatted' => '₹49', 'period' => '/mo'];
         $userIdentifier = $userEmail ? " for my account ({$userEmail})" : "";
-        $phone = config('services.whatsapp.number', env('WHATSAPP_NUMBER', '+919209571683'));
+        $phone = AppSetting::get('whatsapp_number', config('services.whatsapp.number', env('WHATSAPP_NUMBER', '+919209571683')));
         
         $message = "Hello Kharchify! I would like to buy/activate the " . $plan['name'] . " (" . $plan['price_formatted'] . ($plan['period'] ?? '') . ")" . $userIdentifier . ". Please share payment details.";
         
@@ -182,31 +194,111 @@ class User extends Authenticatable
         return "https://api.whatsapp.com/send?text=" . urlencode($message);
     }
 
+    public function isOnTrial(): bool
+    {
+        return $this->trial_ends_at !== null && $this->trial_ends_at->isFuture();
+    }
+
+    public function effectivePlan(): string
+    {
+        if ($this->isAdmin()) {
+            return in_array($this->plan, [self::PLAN_BASIC, self::PLAN_MEDIUM, self::PLAN_PRO])
+                ? $this->plan
+                : self::PLAN_PRO;
+        }
+        if ($this->isOnTrial()) {
+            return self::PLAN_PRO;
+        }
+        $plan = $this->plan ?? self::PLAN_FREE;
+        if ($plan !== self::PLAN_FREE && $this->plan_expires_at && $this->plan_expires_at->isPast()) {
+            return self::PLAN_FREE;
+        }
+        return $plan;
+    }
+
+    public function planDaysRemaining(): ?int
+    {
+        if ($this->isOnTrial()) {
+            return max((int) ceil(now()->diffInHours($this->trial_ends_at, false) / 24), 0);
+        }
+        if ($this->effectivePlan() !== self::PLAN_FREE && $this->plan_expires_at) {
+            return max((int) ceil(now()->diffInHours($this->plan_expires_at, false) / 24), 0);
+        }
+        return null;
+    }
+
+    public function addPlanDays(string $plan, int $days): void
+    {
+        $base = ($this->plan === $plan && $this->plan_expires_at && $this->plan_expires_at->isFuture())
+            ? $this->plan_expires_at->copy()
+            : now();
+        $this->plan = $plan;
+        $this->plan_expires_at = $base->addDays($days);
+        $this->save();
+    }
+
+    public function ensureReferralCode(): string
+    {
+        if (!empty($this->referral_code)) {
+            return $this->referral_code;
+        }
+        $prefix = strtoupper(preg_replace('/[^A-Za-z]/', '', substr($this->name ?? 'KHC', 0, 4)));
+        $prefix = str_pad($prefix ?: 'KHC', 3, 'X');
+        do {
+            $code = $prefix . random_int(100, 999) . strtoupper(substr(bin2hex(random_bytes(1)), 0, 1));
+        } while (static::where('referral_code', $code)->exists());
+
+        $this->referral_code = $code;
+        $this->saveQuietly();
+        return $code;
+    }
+
+    public function getLevelInfo(): array
+    {
+        $xp = (int) ($this->xp_points ?? 0);
+        $level = (int) floor($xp / 100) + 1;
+        $current = $xp % 100;
+        $title = match (true) {
+            $level >= 20 => 'Wealth Legend',
+            $level >= 12 => 'Budget Master',
+            $level >= 7 => 'Smart Saver',
+            $level >= 3 => 'Money Tracker',
+            default => 'Rookie Saver',
+        };
+        return [
+            'level' => $level,
+            'xp' => $xp,
+            'progress' => $current,
+            'next_level_xp' => 100,
+            'title' => $title,
+        ];
+    }
+
     public function getPlanDetailsAttribute(): array
     {
         $plans = self::getAvailablePlans();
-        $userPlan = $this->plan ?? self::PLAN_FREE;
+        $userPlan = $this->effectivePlan();
         return $plans[$userPlan] ?? $plans[self::PLAN_FREE];
     }
 
     public function isFree(): bool
     {
-        return empty($this->plan) || $this->plan === self::PLAN_FREE;
+        return $this->effectivePlan() === self::PLAN_FREE;
     }
 
     public function isBasic(): bool
     {
-        return $this->plan === self::PLAN_BASIC;
+        return $this->effectivePlan() === self::PLAN_BASIC;
     }
 
     public function isMedium(): bool
     {
-        return $this->plan === self::PLAN_MEDIUM;
+        return $this->effectivePlan() === self::PLAN_MEDIUM;
     }
 
     public function isPro(): bool
     {
-        return $this->plan === self::PLAN_PRO;
+        return $this->effectivePlan() === self::PLAN_PRO;
     }
 
     public function canExportPdf(): bool
@@ -216,17 +308,52 @@ class User extends Authenticatable
 
     public function canExportCsv(): bool
     {
-        return in_array($this->plan, [self::PLAN_MEDIUM, self::PLAN_PRO]);
+        return in_array($this->effectivePlan(), [self::PLAN_MEDIUM, self::PLAN_PRO]);
     }
 
     public function canUseCharts(): bool
     {
-        return in_array($this->plan, [self::PLAN_MEDIUM, self::PLAN_PRO]);
+        return in_array($this->effectivePlan(), [self::PLAN_MEDIUM, self::PLAN_PRO]);
     }
 
     public function canSetBudget(): bool
     {
-        return in_array($this->plan, [self::PLAN_MEDIUM, self::PLAN_PRO]);
+        return in_array($this->effectivePlan(), [self::PLAN_MEDIUM, self::PLAN_PRO]);
+    }
+
+    public function paymentRequests()
+    {
+        return $this->hasMany(PaymentRequest::class);
+    }
+
+    public function recurringBills()
+    {
+        return $this->hasMany(RecurringBill::class);
+    }
+
+    public function savingsGoals()
+    {
+        return $this->hasMany(SavingsGoal::class);
+    }
+
+    public function categoryBudgets()
+    {
+        return $this->hasMany(CategoryBudget::class);
+    }
+
+    public function userNotifications()
+    {
+        return $this->hasMany(UserNotification::class);
+    }
+
+    public function unreadNotificationsCount(): int
+    {
+        return $this->userNotifications()->where('is_read', false)->count();
+    }
+
+    public function referrals()
+    {
+        return $this->hasMany(User::class, 'referred_by');
     }
 
     public function expenses()
@@ -311,6 +438,13 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_admin' => 'boolean',
+            'is_banned' => 'boolean',
+            'trial_used' => 'boolean',
+            'referral_rewarded' => 'boolean',
+            'plan_expires_at' => 'datetime',
+            'trial_ends_at' => 'datetime',
+            'last_activity_date' => 'date',
+            'last_login_at' => 'datetime',
         ];
     }
 }

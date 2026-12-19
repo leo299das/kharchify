@@ -17,8 +17,11 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): View
+    public function create(Request $request): View
     {
+        if ($request->filled('ref')) {
+            session(['referral_code' => strtoupper(trim($request->ref))]);
+        }
         return view('auth.register');
     }
 
@@ -35,12 +38,27 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        $refCode = strtoupper(trim((string) $request->input('referral_code', session('referral_code', ''))));
+        $referrer = $refCode !== '' ? User::where('referral_code', $refCode)->first() : null;
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'plan' => User::PLAN_FREE,
+            'referred_by' => $referrer?->id,
         ]);
+
+        $user->ensureReferralCode();
+        session()->forget('referral_code');
+
+        \App\Models\UserNotification::send(
+            $user->id,
+            '🎉 Welcome to Kharchify 0.2!',
+            'Log your first expense to start your 🔥 streak, or activate your free 7-day Pro trial on the Plans page.',
+            'success',
+            route('plans.show')
+        );
 
         event(new Registered($user));
 
