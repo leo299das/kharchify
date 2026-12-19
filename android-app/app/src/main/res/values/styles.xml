@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Kharchify" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/kharchify_emerald</item>
+        <item name="colorPrimaryDark">@color/kharchify_white</item>
+        <item name="colorAccent">@color/kharchify_emerald</item>
+        <item name="android:windowBackground">@color/kharchify_dark</item>
+        <item name="android:statusBarColor">@color/kharchify_white</item>
+        <item name="android:navigationBarColor">@color/kharchify_slate_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
